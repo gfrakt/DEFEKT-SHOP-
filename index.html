@@ -1650,5 +1650,127 @@ service cloud.firestore {
       renderPublicPage();
     });
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBvofoTVlcBO2_S5NkLfN9_50Nkwn2_pWk",
+    authDomain: "defekt-shop.firebaseapp.com",
+    projectId: "defekt-shop",
+    storageBucket: "defekt-shop.firebasestorage.app",
+    messagingSenderId: "870001609421",
+    appId: "1:870001609421:web:b087a6d2900e29e60d3784",
+    measurementId: "G-SHJP3WGCFF"
+  };
+
+  const OWNER_UID = "EgkV0nAvKKeZ5UqSyirRctV1vqI2";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const adminMenuBtn = document.getElementById("adminMenuBtn");
+  const loginForm = document.getElementById("adminLoginForm");
+  const emailInput = document.getElementById("adminEmail");
+  const passwordInput = document.getElementById("adminPassword");
+  const resetBtn = document.getElementById("resetPasswordBtn");
+  const logoutBtn = document.getElementById("adminLogoutBtn");
+  const adminPanel = document.getElementById("adminPanel");
+  const loginView = document.getElementById("adminLoginView");
+  const authError = document.getElementById("adminAuthError");
+
+  function setError(msg = "") {
+    if (authError) authError.textContent = msg;
+  }
+
+  function mapAuthError(code) {
+    switch (code) {
+      case "auth/invalid-credential":
+      case "auth/wrong-password":
+      case "auth/user-not-found":
+        return "Неверный email или пароль.";
+      case "auth/too-many-requests":
+        return "Слишком много попыток. Попробуйте позже.";
+      case "auth/network-request-failed":
+        return "Ошибка сети. Проверьте подключение к интернету.";
+      default:
+        return "Ошибка входа (" + code + ").";
+    }
+  }
+
+  function checkAdminRoute() {
+    if (location.hash === "#admin" && !auth.currentUser) {
+      loginView?.classList.remove("hidden");
+    }
+  }
+  window.addEventListener("hashchange", checkAdminRoute);
+  checkAdminRoute();
+
+  loginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setError("");
+    try {
+      await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+    } catch (err) {
+      setError(mapAuthError(err.code));
+    }
+  });
+
+  resetBtn?.addEventListener("click", async () => {
+    setError("");
+    const email = emailInput?.value.trim();
+    if (!email) {
+      setError("Введите email владельца для сброса пароля.");
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setError("Письмо для восстановления отправлено на " + email);
+    } catch (err) {
+      setError(mapAuthError(err.code));
+    }
+  });
+
+  logoutBtn?.addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user && user.uid === OWNER_UID) {
+      if (adminMenuBtn) adminMenuBtn.style.display = "";
+      loginView?.classList.add("hidden");
+      adminPanel?.classList.remove("hidden");
+      setError("");
+
+      try {
+        await setDoc(
+          doc(db, "adminSessions", user.uid + "_" + Date.now()),
+          {
+            uid: user.uid,
+            email: user.email,
+            userAgent: navigator.userAgent,
+            createdAt: serverTimestamp()
+          }
+        );
+      } catch (_) {}
+    } else {
+      if (adminMenuBtn) adminMenuBtn.style.display = "none";
+      adminPanel?.classList.add("hidden");
+      if (user) {
+        setError("Этот аккаунт не имеет прав владельца DE
+    
 </body>
 </html>
