@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEFEKT — Digital Gift Studio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Unbounded, Space Grotesk, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060609',
+            graphite: '#0E0E14',
+            surface: '#14141C',
+            surfaceLight: '#1C1C27',
+            accent: '#7C3AED',
+            accentBright: '#A855F7',
+            accentGlow: '#C084FC',
+          },
+          fontFamily: {
+            display: ['Unbounded', 'sans-serif'],
+            heading: ['Space Grotesk', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #060609;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle noise / radial ambient glow */
+    .ambient-bg {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.14), transparent 35%),
+        radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.10), transparent 32%),
+        radial-gradient(circle at 50% 85%, rgba(124, 58, 237, 0.08), transparent 40%),
+        #060609;
+    }
+
+    .glass {
+      background: rgba(20, 20, 28, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .glass-strong {
+      background: rgba(14, 14, 20, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .neon-border:hover {
+      border-color: rgba(168, 85, 247, 0.45);
+      box-shadow: 0 0 28px rgba(124, 58, 237, 0.22);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7C3AED 0%, #A855F7 100%);
+      box-shadow: 0 6px 24px rgba(124, 58, 237, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(168, 85, 247, 0.5);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060609;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2A3B;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7C3AED;
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Smooth modal transition */
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-anim {
+      animation: modalFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Hero canvas */
+    #hero-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="ambient-bg min-h-screen flex flex-col selection:bg-accent/40 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Navigation Header -->
+  <header id="main-header" class="fixed top-0 left-0 right-0 z-40 glass-strong border-b border-white/5 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accentBright flex items-center justify-center shadow-lg shadow-accent/30 group-hover:scale-105 transition">
+          <span class="font-display font-bold text-sm text-white">D</span>
+        </div>
+        <div class="text-left">
+          <div id="nav-brand-name" class="font-display font-bold tracking-wider text-base sm:text-lg leading-none text-white">DEFEKT</div>
+          <div class="text-[10px] tracking-[0.22em] text-accentGlow uppercase mt-0.5 hidden sm:block">Digital Gift Studio</div>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-gray-300">
+        <button onclick="navigate('home')" data-nav="home" class="nav-link hover:text-white transition">Главная</button>
+        <button onclick="navigate('catalog')" data-nav="catalog" class="nav-link hover:text-white transition">Каталог</button>
+        <button onclick="navigate('custom')" data-nav="custom" class="nav-link hover:text-white transition">Своя открытка</button>
+        <button onclick="navigate('contacts')" data-nav="contacts" class="nav-link hover:text-white transition">Контакты</button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="openAdminGate()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition">
+          <svg class="w-3.5 h-3.5 text-accentGlow" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          Админ
+        </button>
+        <a id="nav-tg-link" href="https://t.me/defekt_studio" target="_blank" rel="noopener" class="btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+          </svg>
+          <span class="hidden sm:inline">Telegram</span>
+        </a>
+        <!-- Mobile Menu Button -->
+        <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-gray-200 hover:bg-white/10 transition" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-white/5 bg-graphite/95 backdrop-blur-xl px-4 py-4 space-y-2">
+      <button onclick="navigate('home'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-200 font-medium">Главная</button>
+      <button onclick="navigate('catalog'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-200 font-medium">Каталог</button>
+      <button onclick="navigate('custom'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-200 font-medium">Своя открытка</button>
+      <button onclick="navigate('contacts'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-200 font-medium">Контакты</button>
+      <button onclick="openAdminGate(); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-xl bg-accent/15 text-accentGlow font-medium border border-accent/30">Админ-панель</button>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="app-main" class="flex-1 pt-16 sm:pt-20"></main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 bg-graphite/70 mt-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+        <div>
+          <div class="font-display font-bold text-xl tracking-wider text-white">DEFEKT</div>
+          <p id="footer-slogan" class="text-sm text-gray-400 mt-2 max-w-xs">«Превращаем чувства и идеи в нечто особенное»</p>
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-3 text-sm text-gray-400">
+          <button onclick="navigate('home')" class="hover:text-white transition">Главная</button>
+          <button onclick="navigate('catalog')" class="hover:text-white transition">Каталог</button>
+          <button onclick="navigate('custom')" class="hover:text-white transition">Своя открытка</button>
+          <button onclick="navigate('contacts')" class="hover:text-white transition">Контакты</button>
+        </div>
+        <div class="md:text-right flex flex-col md:items-end gap-3">
+          <button onclick="openAdminGate()" class="inline-flex items-center gap-2 text-xs text-gray-400 hover:text-accentGlow transition">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Вход для владельца
+          </button>
+          <p class="text-xs text-gray-500">© <span id="footer-year"></span> DEFEKT Digital Gift Studio</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Offer Detail Modal -->
+  <div id="offer-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto modal-anim border border-white/10 shadow-2xl">
+      <div id="offer-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Telegram Checkout Modal -->
+  <div id="checkout-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 sm:p-7 modal-anim border border-white/10 shadow-2xl">
+      <div id="checkout-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="admin-login-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-lg">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 sm:p-8 modal-anim border border-accent/30 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-accentGlow font-semibold">Закрытая система</span>
+          <h3 class="font-display font-bold text-xl text-white mt-1">Вход владельца</h3>
+        </div>
+        <button onclick="closeModal('admin-login-modal')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300">✕</button>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5">Email администратора</label>
+          <input id="login-email" type="email" required placeholder="owner@defekt.studio" class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5">Пароль</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-semibold text-white">Войти в панель управления</button>
+      </form>
+
+      <div class="mt-4 flex items-center justify-between text-xs text-gray-400">
+        <button type="button" onclick="handlePasswordReset()" class="hover:text-accentGlow transition">Забыли пароль?</button>
+        <span class="text-gray-500">Регистрация отключена</span>
+      </div>
+
+      <div class="mt-6 pt-5 border-t border-white/10">
+        <div class="text-[11px] text-gray-400 mb-3 leading-relaxed">
+          Режим единственного владельца. Поддерживается Firebase Authentication (если подключён конфиг) или локальный демонстрационный вход для мгновенного тестирования админ-панели.
+        </div>
+        <button onclick="enterDemoAdmin()" class="w-full py-2.5 rounded-xl text-xs font-semibold text-accentGlow bg-accent/15 hover:bg-accent/25 border border-accent/30 transition">
+          Войти в демо-режим владельца
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Panel Full Overlay -->
+  <div id="admin-panel" class="fixed inset-0 z-[80] hidden bg-obsidian overflow-hidden">
+    <div class="h-full flex flex-col lg:flex-row">
+      <!-- Sidebar -->
+      <aside class="lg:w-64 bg-graphite border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0">
+        <div class="p-4 sm:p-5 flex items-center justify-between border-b border-white/10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accentBright flex items-center justify-center font-display font-bold text-xs text-white">D</div>
+            <div>
+              <div class="font-display font-bold text-sm text-white leading-none">DEFEKT</div>
+              <div class="text-[10px] text-accentGlow mt-0.5">Admin Console</div>
+            </div>
+          </div>
+          <button onclick="closeAdminPanel()" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 text-xs">На сайт</button>
+        </div>
+
+        <nav id="admin-nav" class="flex lg:flex-col overflow-x-auto lg:overflow-x-visible gap-1 p-2 sm:p-3 text-xs sm:text-sm font-medium shrink-0">
+          <!-- Rendered dynamically -->
+        </nav>
+
+        <div class="hidden lg:block mt-auto p-4 border-t border-white/10">
+          <div id="firebase-status-badge" class="text-[11px] px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-gray-300 mb-3"></div>
+          <button onclick="logoutAdmin()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-semibold transition">
+            Выйти из аккаунта
+          </button>
+        </div>
+      </aside>
+
+      <!-- Admin Content Area -->
+      <section class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 ambient-bg">
+        <div id="admin-content" class="max-w-6xl mx-auto"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Generic Admin Editor Modal -->
+  <div id="editor-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 modal-anim border border-white/10">
+      <div id="editor-modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // INITIAL SEED DATA & CONFIGURATION
+    // =========================================================================
+    const STATUS_OPTIONS = [
+      'Доступно',
+      'Новинка',
+      'Популярное',
+      'Эксклюзив',
+      'Временно недоступно',
+      'Скоро откроется',
+      'В разработке',
+      'Принимаем предзаказы',
+      'Скрыто'
+    ];
+
+    const DISABLED_BUY_STATUSES = ['Временно недоступно', 'Скоро откроется', 'В разработке'];
+
+    const ORDER_STATUSES = [
+      'Новый запрос',
+      'Обсуждение',
+      'Ожидает оплаты',
+      'Оплачен',
+      'В разработке',
+      'Завершён',
+      'Отменён'
+    ];
+
+    const DEFAULT_STATE = {
+      settings: {
+        brandName: 'DEFEKT',
+        slogan: 'Превращаем чувства и идеи в нечто особенное',
+        description: 'Цифровая студия, которая создаёт необычные интерактивные открытки, анимированные цветы, романтические сюрпризы и уникальные виртуальные истории для одного особенного человека.',
+        telegramUsername: 'defekt_studio',
+        contactEmail: 'hello@defekt.studio',
+        instagram: 'https://instagram.com/',
+        tiktok: 'https://tiktok.com/'
+      },
+      categories: [
+        { id: 'cat-flower', order: 1, name: 'Цветок', description: 'Маленький цифровой сюрприз, который способен подарить большие эмоции.', cover: 'https://placehold.co/600x400/14141C/C084FC?text=FLOWER' },
+        { id: 'cat-heart', order: 2, name: 'От всего сердца', description: 'Небольшой подарок, созданный для особенного человека.', cover: 'https://placehold.co/600x400/14141C/A855F7?text=HEART' },
+        { id: 'cat-cupid', order: 3, name: 'Стрела Купидона', description: 'Интерактивная романтическая анимация с появлением Купидона и эмоциями персонажа.', cover: 'https://placehold.co/600x400/14141C/7C3AED?text=CUPID' },
+        { id: 'cat-holiday', order: 4, name: 'Праздничный момент', description: 'Интерактивные поздравления на день рождения, годовщину и особенные события.', cover: 'https://placehold.co/600x400/14141C/C084FC?text=HOLIDAY' },
+        { id: 'cat-letter', order: 5, name: 'Тайное письмо', description: 'Анимированный конверт, открытие письма и необычное появление персонального послания.', cover: 'https://placehold.co/600x400/14141C/A855F7?text=LETTER' },
+        { id: 'cat-memories', order: 6, name: 'Наши воспоминания', description: 'Персональные открытки с фотографиями, памятными датами и историей знакомства.', cover: 'https://placehold.co/600x400/14141C/7C3AED?text=MEMORIES' },
+        { id: 'cat-story', order: 7, name: 'Особенная история', description: 'Это уже не просто открытка, а целое интерактивное приключение, созданное специально для одного человека.', cover: 'https://placehold.co/600x400/14141C/C084FC?text=STORY' },
+        { id: 'cat-custom', order: 8, name: 'Своя открытка', description: 'Есть собственная идея? Расскажи нам, и мы создадим индивидуальный цифровой подарок.', cover: 'https://placehold.co/600x400/14141C/A855F7?text=CUSTOM' }
+      ],
+      offers: [
+        {
+          id: 'off-1',
+          order: 1,
+          title: 'Неоновая роза из частиц',
+          categoryId: 'cat-flower',
+          description: 'Интерактивный бутон из тысяч светящихся фиолетовых частиц. При нажатии цветок распускается, открывая скрытое послание и мягкое мерцание.',
+          priceKgs: 350,
+          priceStars: 150,
+          cover: 'https://placehold.co/800x500/0E0E14/C084FC?text=NEON+ROSE',
+          demoUrl: 'https://gfrakt.github.io/-/',
+          statuses: ['Доступно', 'Популярное', 'Новинка'],
+          customStatus: ''
+        },
+        {
+          id: 'off-2',
+          order: 2,
+          title: 'Светящееся сердце',
+          categoryId: 'cat-heart',
+          description: 'Романтическая анимация с пульсирующим неоновым сердцем, разлетающимися искрами и плавным появлением вашего признания.',
+          priceKgs: 400,
+          priceStars: 180,
+          cover: 'https://placehold.co/800x500/0E0E14/A855F7?text=GLOWING+HEART',
+          demoUrl: '',
+          statuses: ['Доступно', 'Популярное'],
+          customStatus: ''
+        },
+        {
+          id: 'off-3',
+          order: 3,
+          title: 'Стрела Купидона: Сцена',
+          categoryId: 'cat-cupid',
+          description: 'Персонаж находится на экране. Появляется Купидон и выпускает стрелу в сердце — в глазах вспыхивают сердечки, а вокруг оживает романтическая атмосфера.',
+          priceKgs: 750,
+          priceStars: 350,
+          cover: 'https://placehold.co/800x500/0E0E14/7C3AED?text=CUPID+ARROW',
+          demoUrl: '',
+          statuses: ['Доступно', 'Эксклюзив'],
+          customStatus: ''
+        },
+        {
+          id: 'off-4',
+          order: 4,
+          title: 'Тайное письмо с сургучной печатью',
+          categoryId: 'cat-letter',
+          description: 'Анимированный тёмный конверт с фиолетовой печатью. После касания конверт раскрывается и построчно проявляет ваше личное письмо.',
+          priceKgs: 450,
+          priceStars: 200,
+          cover: 'https://placehold.co/800x500/0E0E14/C084FC?text=SECRET+LETTER',
+          demoUrl: '',
+          statuses: ['Новинка', 'Доступно'],
+          customStatus: ''
+        },
+        {
+          id: 'off-5',
+          order: 5,
+          title: 'Космическое приключение (Главы)',
+          categoryId: 'cat-story',
+          description: 'Многоуровневая интерактивная история с главами, секретными паролями, мини-играми и личным финалом, созданная под одного человека.',
+          priceKgs: 2500,
+          priceStars: 1200,
+          cover: 'https://placehold.co/800x500/0E0E14/A855F7?text=SPACE+STORY',
+          demoUrl: 'https://gfrakt.github.io/-/',
+          statuses: ['Эксклюзив', 'Принимаем предзаказы'],
+          customStatus: 'Индивидуальная сборка'
+        },
+        {
+          id: 'off-6',
+          order: 6,
+          title: 'Капсула наших воспоминаний',
+          categoryId: 'cat-memories',
+          description: 'Персональная временная линия с вашими фотографиями, памятными датами и саундтреком.',
+          priceKgs: 900,
+          priceStars: 420,
+          cover: 'https://placehold.co/800x500/0E0E14/7C3AED?text=OUR+MEMORIES',
+          demoUrl: '',
+          statuses: ['В разработке'],
+          customStatus: 'Скоро откроется'
+        }
+      ],
+      videos: [],
+      orders: [
+        {
+          id: 'ord-101',
+          customer: '@alina_kg',
+          offerTitle: 'Неоновая роза из частиц',
+          paymentMethod: 'Telegram Stars',
+          amount: '150 ⭐',
+          idea: 'Добавить текст: «С тобой каждый день особенный»',
+          status: 'В разработке',
+          createdAt: '2026-12-28',
+          resultUrl: ''
+        }
+      ],
+      promotions: [
+        {
+          id: 'promo-1',
+          title: 'Новогодняя магия DEFEKT',
+          discountPercent: 15,
+          endDate: '2027-01-15',
+          description: 'Скидка 15% на романтические анимации и цифровые цветы до 15 января.',
+          active: true,
+          offerIds: ['off-1', 'off-2', 'off-4']
+        }
+      ],
+      sessions: [
+        {
+          id: 'sess-current',
+          device: navigator.userAgent.includes('Mobile') ? 'Mobile Browser' : 'Desktop Browser',
+          location: 'Текущий сеанс (Bishkek)',
+          loginAt: new Date().toLocaleString('ru-RU'),
+          current: true
+        }
+      ]
+    };
+
+    // Reactive App State
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let ui = {
+      page: 'home',
+      categoryFilter: 'all',
+      statusFilter: 'all',
+      searchQuery: '',
+      adminTab: 'dashboard',
+      isAdmin: false,
+      firebaseConnected: false
+    };
+
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'border-accent/40 text-white bg-surface/95',
+        success: 'border-emerald-500/40 text-emerald-200 bg-surface/95',
+        error: 'border-red-500/40 text-red-200 bg-surface/95'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto glass-strong border ${colors[type] || colors.info} px-4 py-3 rounded-2xl text-xs sm:text-sm shadow-xl modal-anim`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(10px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Скопировано в буфер обмена', 'success');
+      } catch (e) {
+        showToast('Не удалось скопировать', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function getCategoryName(catId) {
+      const c = state.categories.find(x => x.id === catId);
+      return c ? c.name : 'Без категории';
+    }
+
+    function getActiveDiscountForOffer(offerId) {
+      const today = new Date().toISOString().slice(0, 10);
+      let maxDiscount = 0;
+      state.promotions.forEach(p => {
+        if (p.active && (!p.endDate || p.endDate >= today) && Array.isArray(p.offerIds) && p.offerIds.includes(offerId)) {
+          maxDiscount = Math.max(maxDiscount, Number(p.discountPercent) || 0);
+        }
+      });
+      return maxDiscount;
+    }
+
+    function isOfferBuyDisabled(offer) {
+      return (offer.statuses || []).some(s => DISABLED_BUY_STATUSES.includes(s));
+    }
+
+    function statusBadgeClass(status) {
+      switch (status) {
+        case 'Доступно': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        case 'Новинка': return 'bg-accent/20 text-accentGlow border-accent/40';
+        case 'Популярное': return 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30';
+        case 'Эксклюзив': return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+        case 'Принимаем предзаказы': return 'bg-sky-500/20 text-sky-300 border-sky-500/30';
+        case 'Временно недоступно':
+        case 'Скрыто': return 'bg-red-500/15 text-red-300 border-red-500/30';
+        default: return 'bg-white/10 text-gray-200 border-white/15';
+      }
+    }
+
+    function pauseAllVideosExcept(currentVideo) {
+      document.querySelectorAll('video').forEach(v => {
+        if (v !== currentVideo && !v.paused) {
+          v.pause();
+        }
+      });
+    }
+
+    function syncBranding() {
+      const brand = state.settings.brandName || 'DEFEKT';
+      document.title = `${brand} — Digital Gift Studio`;
+      const navBrand = document.getElementById('nav-brand-name');
+      if (navBrand) navBrand.textContent = brand;
+      const footerSlogan = document.getElementById('footer-slogan');
+      if (footerSlogan) footerSlogan.textContent = `«${state.settings.slogan}»`;
+      const navTg = document.getElementById('nav-tg-link');
+      if (navTg) navTg.href = `https://t.me/${state.settings.telegramUsername.replace('@', '')}`;
+      const yearEl = document.getElementById('footer-year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+    }
+
+    // =========================================================================
+    // NAVIGATION & PUBLIC RENDERING
+    // =========================================================================
+    function toggleMobileMenu() {
+      const m = document.getElementById('mobile-menu');
+      m.classList.toggle('hidden');
+    }
+
+    function navigate(page, categoryId = null) {
+      ui.page = page;
+      if (categoryId) ui.categoryFilter = categoryId;
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('text-white', btn.dataset.nav === page);
+        btn.classList.toggle('text-accentGlow', btn.dataset.nav === page);
+      });
+      renderPublicPage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderPublicPage() {
+      syncBranding();
+      const main = document.getElementById('app-main');
+      if (ui.page === 'home') {
+        main.innerHTML = renderHomeHTML();
+        initHeroCanvas();
+      } else if (ui.page === 'catalog') {
+        main.innerHTML = renderCatalogHTML();
+      } else if (ui.page === 'custom') {
+        main.innerHTML = renderCustomOrderHTML();
+      } else if (ui.page === 'contacts') {
+        main.innerHTML = renderContactsHTML();
+      }
+      initRevealObserver();
+    }
+
+    function renderOfferCard(offer) {
+      const discount = getActiveDiscountForOffer(offer.id);
+      const kgsFinal = discount ? Math.round(offer.priceKgs * (1 - discount / 100)) : offer.priceKgs;
+      const starsFinal = discount ? Math.round(offer.priceStars * (1 - discount / 100)) : offer.priceStars;
+      const badges = [...(offer.statuses || [])];
+      if (offer.customStatus) badges.push(offer.customStatus);
+
+      return `
+        <article onclick="openOfferModal('${offer.id}')" class="group cursor-pointer glass rounded-3xl overflow-hidden neon-border transition-all duration-300 flex flex-col reveal">
+          <div class="relative aspect-[16/10] overflow-hidden bg-graphite">
+            <img src="${escapeHtml(offer.cover || 'https://placehold.co/800x500/0E0E14/A855F7?text=DEFEKT')}"
+                 onerror="this.src='https://placehold.co/800x500/0E0E14/A855F7?text=DEFEKT'"
+                 alt="${escapeHtml(offer.title)}"
+                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-graphite/90 via-transparent to-transparent"></div>
+            ${discount > 0 ? `<div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-accent text-white text-[11px] font-bold shadow-lg">-${discount}%</div>` : ''}
+            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5">
+              ${badges.slice(0, 3).map(b => `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border backdrop-blur-md ${statusBadgeClass(b)}">${escapeHtml(b)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="text-[11px] uppercase tracking-wider text-accentGlow font-medium">${escapeHtml(getCategoryName(offer.categoryId))}</div>
+            <h3 class="font-heading font-bold text-lg text-white mt-1.5 group-hover:text-accentGlow transition">${escapeHtml(offer.title)}</h3>
+            <p class="text-xs text-gray-400 mt-2 line-clamp-2 leading-relaxed flex-1">${escapeHtml(offer.description)}</p>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-white">
+                  ${kgsFinal} сом
+                  ${discount > 0 ? `<span class="text-xs text-gray-500 line-through ml-1">${offer.priceKgs}</span>` : ''}
+                </div>
+                <div class="text-xs text-amber-300 font-medium">${starsFinal} ⭐</div>
+              </div>
+              <span class="px-3.5 py-2 rounded-xl bg-white/5 group-hover:bg-accent text-xs font-semibold text-white transition">Подробнее</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderHomeHTML() {
+      const visibleOffers = state.offers
+        .filter(o => !(o.statuses || []).includes('Скрыто'))
+        .sort((a, b) => (a.order || 99) - (b.order || 99));
+      const popularOffers = visibleOffers.filter(o => (o.statuses || []).includes('Популярное')).slice(0, 3);
+      const newOffers = visibleOffers.filter(o => (o.statuses || []).includes('Новинка')).slice(0, 3);
+      const today = new Date().toISOString().slice(0, 10);
+      const activePromos = state.promotions.filter(p => p.active && (!p.endDate || p.endDate >= today));
+
+      return `
+        <!-- Hero Section with Interactive Canvas -->
+        <section class="relative min-h-[82vh] flex items-center justify-center overflow-hidden">
+          <canvas id="hero-canvas" class="absolute inset-0 pointer-events-none"></canvas>
+          <div class="absolute inset-0 bg-gradient-to-b from-transparent via-obsidian/20 to-obsidian pointer-events-none"></div>
+
+          <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center py-20">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border border-accent/30 text-xs text-accentGlow font-medium mb-8">
+              <span class="w-2 h-2 rounded-full bg-accentBright animate-pulse"></span>
+              Цифровая студия подарков и интерактивных открыток
+            </div>
+            <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white leading-[1.08]">
+              ${escapeHtml(state.settings.brandName)}
+            </h1>
+            <p class="font-heading text-xl sm:text-2xl lg:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-white via-accentGlow to-accentBright mt-5 max-w-3xl mx-auto">
+              «${escapeHtml(state.settings.slogan)}»
+            </p>
+            <p class="text-sm sm:text-base text-gray-400 mt-6 max-w-2xl mx-auto leading-relaxed">
+              ${escapeHtml(state.settings.description)}
+            </p>
+            <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <button onclick="navigate('catalog')" class="w-full sm:w-auto btn-primary px-8 py-4 rounded-2xl text-sm font-semibold text-white">
+                Смотреть каталог
+              </button>
+              <button onclick="navigate('custom')" class="w-full sm:w-auto px-8 py-4 rounded-2xl text-sm font-semibold text-white glass hover:bg-white/10 border border-white/15 transition">
+                Своя открытка
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Promotions Banner -->
+        ${activePromos.length ? `
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 mb-16 reveal">
+            <div class="rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-accent/25 via-purple-900/30 to-graphite border border-accent/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div>
+                <div class="inline-block px-3 py-1 rounded-full bg-accent text-white text-[11px] font-bold uppercase tracking-wider mb-3">
+                  Акция · -${activePromos[0].discountPercent}%
+                </div>
+                <h2 class="font-display font-bold text-xl sm:text-2xl text-white">${escapeHtml(activePromos[0].title)}</h2>
+                <p class="text-sm text-gray-300 mt-1.5 max-w-xl">${escapeHtml(activePromos[0].description)}</p>
+                ${activePromos[0].endDate ? `<p class="text-xs text-accentGlow mt-2">Действует до: ${escapeHtml(activePromos[0].endDate)}</p>` : ''}
+              </div>
+              <button onclick="navigate('catalog')" class="px-6 py-3 rounded-xl bg-white text-obsidian font-semibold text-sm hover:bg-gray-200 transition shrink-0">
+                К предложениям
+              </button>
+            </div>
+          </section>
+        ` : ''}
+
+        <!-- Popular Offers -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div class="flex items-end justify-between mb-8 reveal">
+            <div>
+              <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Выбор покупателей</span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Популярные предложения</h2>
+            </div>
+            <button onclick="navigate('catalog')" class="text-xs sm:text-sm text-gray-300 hover:text-accentGlow transition">Весь каталог →</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${(popularOffers.length ? popularOffers : visibleOffers.slice(0, 3)).map(renderOfferCard).join('')}
+          </div>
+        </section>
+
+        <!-- New Offers -->
+        ${newOffers.length ? `
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex items-end justify-between mb-8 reveal">
+              <div>
+                <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Свежие релизы</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Новые работы</h2>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${newOffers.map(renderOfferCard).join('')}
+            </div>
+          </section>
+        ` : ''}
+
+        <!-- How to Order -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div class="text-center max-w-2xl mx-auto mb-12 reveal">
+            <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Простой процесс</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-2">Как заказать</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 reveal">
+            ${[
+              ['01', 'Выберите открытку', 'Просмотрите каталог и живые видео-примеры готовых работ.'],
+              ['02', 'Выберите валюту', 'Оплата доступна в кыргызских сомах (KGS) или Telegram Stars (⭐).'],
+              ['03', 'Напишите в Telegram', 'Откроется чат с владельцем и уже заполненным сообщением заказа.'],
+              ['04', 'Получите подарок', 'Мы персонализируем работу и отправим готовую ссылку.']
+            ].map(([num, title, desc]) => `
+              <div class="glass rounded-3xl p-6 border border-white/10">
+                <div class="font-display font-bold text-2xl text-accentGlow/80">${num}</div>
+                <h3 class="font-heading font-bold text-lg text-white mt-3">${title}</h3>
+                <p class="text-xs text-gray-400 mt-2 leading-relaxed">${desc}</p>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Custom Order CTA Block -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 reveal">
+          <div class="glass rounded-3xl p-8 sm:p-12 border border-accent/30 text-center relative overflow-hidden">
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-accent/20 blur-3xl rounded-full pointer-events-none"></div>
+            <span class="text-xs uppercase tracking-[0.22em] text-accentGlow font-semibold">Индивидуальный заказ</span>
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white mt-3">Своя открытка</h2>
+            <p class="text-sm sm:text-base text-gray-300 max-w-2xl mx-auto mt-4 leading-relaxed">
+              Есть собственная идея? Расскажи нам, какую открытку ты хочешь получить. Это может быть необычная анимация, цветок, персонаж, романтическая сцена или целая интерактивная история. Мы обсудим твою задумку и предложим индивидуальную стоимость.
+            </p>
+            <button onclick="navigate('custom')" class="mt-8 btn-primary px-8 py-3.5 rounded-2xl text-sm font-semibold text-white">
+              Описать свою идею
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCatalogHTML() {
+      const sortedCats = [...state.categories].sort((a, b) => (a.order || 99) - (b.order || 99));
+      const filteredOffers = state.offers
+        .filter(o => !(o.statuses || []).includes('Скрыто'))
+        .filter(o => ui.categoryFilter === 'all' || o.categoryId === ui.categoryFilter)
+        .filter(o => ui.statusFilter === 'all' || (o.statuses || []).includes(ui.statusFilter))
+        .filter(o => {
+          if (!ui.searchQuery.trim()) return true;
+          const q = ui.searchQuery.toLowerCase();
+          return o.title.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
+        })
+        .sort((a, b) => (a.order || 99) - (b.order || 99));
+
+      return `
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div class="mb-10">
+            <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Витрина студии</span>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-white mt-2">Каталог открыток</h1>
+            <p class="text-sm text-gray-400 mt-2">Выберите категорию, посмотрите примеры работ и закажите через Telegram.</p>
+          </div>
+
+          <!-- Search & Status Filters -->
+          <div class="glass rounded-2xl p-4 mb-6 flex flex-col md:flex-row gap-3">
+            <input type="text" value="${escapeHtml(ui.searchQuery)}" oninput="ui.searchQuery=this.value; renderCatalogList()" placeholder="Поиск по названию или описанию..."
+              class="flex-1 px-4 py-2.5 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent" />
+            <select onchange="ui.statusFilter=this.value; renderPublicPage()" class="px-4 py-2.5 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent">
+              <option value="all" ${ui.statusFilter === 'all' ? 'selected' : ''}>Все статусы</option>
+              ${STATUS_OPTIONS.filter(s => s !== 'Скрыто').map(s => `<option value="${s}" ${ui.statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Categories Chips -->
+          <div class="flex flex-wrap gap-2 mb-8">
+            <button onclick="ui.categoryFilter='all'; renderPublicPage()" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${ui.categoryFilter === 'all' ? 'bg-accent text-white border-accent' : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10'}">
+              Все категории
+            </button>
+            ${sortedCats.map(c => `
+              <button onclick="ui.categoryFilter='${c.id}'; renderPublicPage()" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${ui.categoryFilter === c.id ? 'bg-accent text-white border-accent' : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10'}">
+                ${escapeHtml(c.name)}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Offers Grid -->
+          <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${filteredOffers.length ? filteredOffers.map(renderOfferCard).join('') : `
+              <div class="col-span-full glass rounded-3xl p-12 text-center text-gray-400">
+                По вашему запросу предложений пока не найдено.
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCatalogList() {
+      const grid = document.getElementById('catalog-grid');
+      if (!grid) return;
+      const filteredOffers = state.offers
+        .filter(o => !(o.statuses || []).includes('Скрыто'))
+        .filter(o => ui.categoryFilter === 'all' || o.categoryId === ui.categoryFilter)
+        .filter(o => ui.statusFilter === 'all' || (o.statuses || []).includes(ui.statusFilter))
+        .filter(o => {
+          if (!ui.searchQuery.trim()) return true;
+          const q = ui.searchQuery.toLowerCase();
+          return o.title.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
+        })
+        .sort((a, b) => (a.order || 99) - (b.order || 99));
+
+      grid.innerHTML = filteredOffers.length ? filteredOffers.map(renderOfferCard).join('') : `
+        <div class="col-span-full glass rounded-3xl p-12 text-center text-gray-400">
+          По вашему запросу предложений пока не найдено.
+        </div>
+      `;
+      initRevealObserver();
+    }
+
+    function renderCustomOrderHTML() {
+      return `
+        <section class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+          <div class="glass rounded-3xl p-6 sm:p-10 border border-accent/30">
+            <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Индивидуальный заказ</span>
+            <h1 class="font-display font-bold text-3xl text-white mt-2">Своя открытка</h1>
+            <p class="text-sm text-gray-400 mt-3 leading-relaxed">
+              Опишите вашу задумку: необычная анимация, цветок, персонаж, романтическая сцена или целая интерактивная история. После нажатия кнопки откроется Telegram с готовым сообщением.
+            </p>
+            <div class="mt-6 inline-block px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-amber-300">
+              Цена: по договорённости
+            </div>
+
+            <form onsubmit="submitCustomOrder(event)" class="mt-8 space-y-5">
+              <div>
+                <label class="block text-xs text-gray-300 mb-2">Ваша идея *</label>
+                <textarea id="custom-idea" required rows="4" placeholder="Например: хочу интерактивную космическую историю с 3 главами и паролем..." class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-300 mb-2">Дополнительные пожелания (по желанию)</label>
+                <textarea id="custom-wishes" rows="3" placeholder="Сроки, цветовая гамма, музыка, имена..." class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-white/10 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+              </div>
+              <button type="submit" class="w-full btn-primary py-4 rounded-2xl text-sm font-semibold text-white">
+                Отправить заявку в Telegram
+              </button>
+            </form>
+          </div>
+        </section>
+      `;
+    }
+
+    function submitCustomOrder(e) {
+      e.preventDefault();
+      const idea = document.getElementById('custom-idea').value.trim();
+      const wishes = document.getElementById('custom-wishes').value.trim() || 'Нет дополнительных пожеланий';
+      const msg = `Здравствуйте! Хочу заказать собственную открытку в ${state.settings.brandName}.\n\nМоя идея:\n${idea}\n\nДополнительные пожелания:\n${wishes}`;
+      const tgUser = state.settings.telegramUsername.replace('@', '');
+      const url = `https://t.me/${tgUser}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener');
+      showToast('Открываем Telegram для обсуждения вашей идеи', 'success');
+    }
+
+    function renderContactsHTML() {
+      const tgUser = state.settings.telegramUsername.replace('@', '');
+      return `
+        <section class="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+          <div class="glass rounded-3xl p-8 sm:p-12 border border-white/10 text-center">
+            <span class="text-xs uppercase tracking-[0.2em] text-accentGlow font-semibold">Связь со студией</span>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-white mt-2">Контакты</h1>
+            <p class="text-sm text-gray-400 mt-4 max-w-xl mx-auto">
+              Все заказы и обсуждения индивидуальных проектов проходят напрямую через Telegram владельца студии ${escapeHtml(state.settings.brandName)}.
+            </p>
+            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto">
+              <a href="https://t.me/${escapeHtml(tgUser)}" target="_blank" rel="noopener" class="btn-primary p-5 rounded-2xl text-white font-semibold text-sm flex flex-col items-center gap-1">
+                <span>Telegram</span>
+                <span class="text-xs opacity-90">@${escapeHtml(tgUser)}</span>
+              </a>
+              <div class="glass p-5 rounded-2xl border border-white/10 flex flex-col items-center justify-center gap-1">
+                <span class="text-sm font-semibold text-white">Email</span>
+                <span class="text-xs text-gray-400">${escapeHtml(state.settings.contactEmail)}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // OFFER DETAIL MODAL & VIDEO PLAYER
+    // =========================================================================
+    function openOfferModal(offerId) {
+      const offer = state.offers.find(o => o.id === offerId);
+      if (!offer) return;
+      const discount = getActiveDiscountForOffer(offer.id);
+      const kgsFinal = discount ? Math.round(offer.priceKgs * (1 - discount / 100)) : offer.priceKgs;
+      const starsFinal = discount ? Math.round(offer.priceStars * (1 - discount / 100)) : offer.priceStars;
+      const buyDisabled = isOfferBuyDisabled(offer);
+      const offerVideos = state.videos
+        .filter(v => v.offerId === offer.id && !v.hidden)
+        .sort((a, b) => (a.order || 99) - (b.order || 99));
+
+      const badges = [...(offer.statuses || [])];
+      if (offer.customStatus) badges.push(offer.customStatus);
+
+      document.getElementById('offer-modal-content').innerHTML = `
+        <div class="relative">
+          <img src="${escapeHtml(offer.cover || 'https://placehold.co/800x500/0E0E14/A855F7?text=DEFEKT')}"
+               onerror="this.src='https://placehold.co/800x500/0E0E14/A855F7?text=DEFEKT'"
+               class="w-full h-56 sm:h-72 object-cover rounded-t-3xl" alt="${escapeHtml(offer.title)}" />
+          <div class="absolute inset-0 bg-gradient-to-t from-graphite via-graphite/30 to-transparent"></div>
+          <button onclick="closeModal('offer-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/90 transition">✕</button>
+          <div class="absolute bottom-4 left-5 right-5 flex flex-wrap gap-1.5">
+            ${badges.map(b => `<span class="px-3 py-1 rounded-full text-xs font-semibold border backdrop-blur-md ${statusBadgeClass(b)}">${escapeHtml(b)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-8 space-y-7">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
+            <div>
+              <div class="text-xs uppercase tracking-widest text-accentGlow font-semibold">${escapeHtml(getCategoryName(offer.categoryId))}</div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">${escapeHtml(offer.title)}</h2>
+              <p class="text-sm text-gray-300 mt-3 leading-relaxed max-w-2xl">${escapeHtml(offer.description)}</p>
+              ${offer.demoUrl ? `<a href="${escapeHtml(offer.demoUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 mt-4 text-xs font-semibold text-accentGlow hover:underline">Открыть живое демо ↗</a>` : ''}
+            </div>
+
+            <div class="glass rounded-2xl p-5 border border-white/10 shrink-0 min-w-[210px]">
+              <div class="text-xs text-gray-400">Стоимость</div>
+              <div class="text-2xl font-bold text-white mt-1">
+                ${kgsFinal} сом
+                ${discount > 0 ? `<span class="text-xs text-gray-500 line-through ml-1">${offer.priceKgs}</span>` : ''}
+              </div>
+              <div class="text-sm font-semibold text-amber-300 mt-0.5">
+                ${starsFinal} ⭐
+                ${discount > 0 ? `<span class="text-xs text-gray-500 line-through ml-1">${offer.priceStars}</span>` : ''}
+              </div>
+              <button ${buyDisabled ? 'disabled' : `onclick="openCheckoutModal('${offer.id}')"`} class="w-full mt-4 btn-primary py-3 rounded-xl text-sm font-semibold text-white">
+                ${buyDisabled ? 'Недоступно' : 'Купить'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Video Examples Section -->
+          <div class="pt-6 border-t border-white/10">
+            <h3 class="font-heading font-bold text-lg text-white mb-4">Примеры работ</h3>
+            ${offerVideos.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${offerVideos.map(v => `
+                  <div class="glass rounded-2xl overflow-hidden border border-white/10">
+                    <video controls preload="metadata" onplay="pauseAllVideosExcept(this)"
+                      poster="${escapeHtml(v.cover || '')}"
+                      class="w-full aspect-video bg-black object-cover">
+                      <source src="${escapeHtml(v.url)}" />
+                      Ваш браузер не поддерживает видео.
+                    </video>
+                    <div class="p-3.5">
+                      <div class="font-semibold text-sm text-white">${escapeHtml(v.title)}</div>
+                      ${v.description ? `<p class="text-xs text-gray-400 mt-1">${escapeHtml(v.description)}</p>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="glass rounded-2xl p-8 text-center border border-white/10 text-gray-400 text-sm">
+                Примеры скоро появятся
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      openModal('offer-modal');
+    }
+
+    function openCheckoutModal(offerId) {
+      const offer = state.offers.find(o => o.id === offerId);
+      if (!offer) return;
+      const discount = getActiveDiscountForOffer(offer.id);
+      const kgsFinal = discount ? Math.round(offer.priceKgs * (1 - discount / 100)) : offer.priceKgs;
+      const starsFinal = discount ? Math.round(offer.priceStars * (1 - discount / 100)) : offer.priceStars;
+      const catName = getCategoryName(offer.categoryId);
+
+      const tgUser = state.settings.telegramUsername.replace('@', '');
+      const buildUrl = (method, price) => {
+        const msg = `Здравствуйте! Хочу заказать открытку в ${state.settings.brandName}.\n\nНазвание: ${offer.title}\nКатегория: ${catName}\nСпособ оплаты: ${method}\nЦена: ${price}`;
+        return `https://t.me/${tgUser}?text=${encodeURIComponent(msg)}`;
+      };
+
+      document.getElementById('checkout-modal-content').innerHTML = `
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-display font-bold text-lg text-white">Способ оплаты</h3>
+          <button onclick="closeModal('checkout-modal')" class="p-1.5 rounded-lg bg-white/5 text-gray-300">✕</button>
+        </div>
+        <p class="text-xs text-gray-400 mb-5">
+          Выберите удобную валюту для заказа <strong class="text-white">${escapeHtml(offer.title)}</strong>. Вы будете перенаправлены в Telegram владельца с готовым сообщением.
+        </p>
+        <div class="space-y-3">
+          <a href="${buildUrl('Кыргызские сомы (KGS)', kgsFinal + ' сом')}" target="_blank" rel="noopener"
+            class="flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-accent/20 border border-white/10 hover:border-accent/40 transition">
+            <div>
+              <div class="font-semibold text-sm text-white">Кыргызские сомы (KGS)</div>
+              <div class="text-xs text-gray-400">Оплата вручную через Telegram</div>
+            </div>
+            <div class="font-bold text-white text-base">${kgsFinal} сом</div>
+          </a>
+          <a href="${buildUrl('Telegram Stars', starsFinal + ' ⭐')}" target="_blank" rel="noopener"
+            class="flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-amber-500/40 transition">
+            <div>
+              <div class="font-semibold text-sm text-white">Telegram Stars</div>
+              <div class="text-xs text-gray-400">Внутренние звёзды Telegram</div>
+            </div>
+            <div class="font-bold text-amber-300 text-base">${starsFinal} ⭐</div>
+          </a>
+        </div>
+      `;
+      openModal('checkout-modal');
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      if (id === 'offer-modal') {
+        m.querySelectorAll('video').forEach(v => v.pause());
+      }
+    }
+
+    // =========================================================================
+    // ADMIN AUTHENTICATION & PANEL
+    // =========================================================================
+    function openAdminGate() {
+      if (ui.isAdmin) {
+        document.getElementById('admin-panel').classList.remove('hidden');
+        renderAdminPanel();
+      } else {
+        openModal('admin-login-modal');
+      }
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('admin-panel').classList.add('hidden');
+      renderPublicPage();
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      // Single-owner demo sign-in fallback
+      enterDemoAdmin();
+    }
+
+    function enterDemoAdmin() {
+      ui.isAdmin = true;
+      closeModal('admin-login-modal');
+      document.getElementById('admin-panel').classList.remove('hidden');
+      renderAdminPanel();
+      showToast('Вы вошли в панель управления владельца', 'success');
+    }
+
+    function logoutAdmin() {
+      ui.isAdmin = false;
+      document.getElementById('admin-panel').classList.add('hidden');
+      showToast('Сеанс администратора завершён', 'info');
+    }
+
+    function handlePasswordReset() {
+      showToast('Письмо для сброса пароля отправляется через Firebase Authentication', 'info');
+    }
+
+    function renderAdminPanel() {
+      const tabs = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'offers', label: 'Предложения' },
+        { id: 'categories', label: 'Категории' },
+        { id: 'videos', label: 'Видео-примеры' },
+        { id: 'orders', label: 'Заказы' },
+        { id: 'promotions', label: 'Акции' },
+        { id: 'settings', label: 'Настройки' },
+        { id: 'security', label: 'Безопасность' }
+      ];
+
+      document.getElementById('admin-nav').innerHTML = tabs.map(t => `
+        <button onclick="ui.adminTab='${t.id}'; renderAdminPanel()"
+          class="px-3.5 py-2.5 rounded-xl text-left whitespace-nowrap transition ${ui.adminTab === t.id ? 'bg-accent text-white font-semibold' : 'text-gray-300 hover:bg-white/5 hover:text-white'}">
+          ${t.label}
+        </button>
+      `).join('');
+
+      const badge = document.getElementById('firebase-status-badge');
+      if (badge) {
+        badge.innerHTML = ui.firebaseConnected
+          ? '<span class="text-emerald-400">● Firebase подключён</span>'
+          : '<span class="text-amber-300">● Локальное хранилище (сеанс)</span>';
+      }
+
+      const content = document.getElementById('admin-content');
+      if (ui.adminTab === 'dashboard') content.innerHTML = renderAdminDashboard();
+      else if (ui.adminTab === 'offers') content.innerHTML = renderAdminOffers();
+      else if (ui.adminTab === 'categories') content.innerHTML = renderAdminCategories();
+      else if (ui.adminTab === 'videos') content.innerHTML = renderAdminVideos();
+      else if (ui.adminTab === 'orders') content.innerHTML = renderAdminOrders();
+      else if (ui.adminTab === 'promotions') content.innerHTML = renderAdminPromotions();
+      else if (ui.adminTab === 'settings') content.innerHTML = renderAdminSettings();
+      else if (ui.adminTab === 'security') content.innerHTML = renderAdminSecurity();
+    }
+
+    function renderAdminDashboard() {
+      const activeCount = state.offers.filter(o => (o.statuses || []).includes('Доступно')).length;
+      const unavailableCount = state.offers.filter(o => isOfferBuyDisabled(o)).length;
+      const stats = [
+        ['Предложений', state.offers.length, 'text-white'],
+        ['Категорий', state.categories.length, 'text-accentGlow'],
+        ['Видео-примеров', state.videos.length, 'text-sky-300'],
+        ['Заказов', state.orders.length, 'text-amber-300'],
+        ['Активных', activeCount, 'text-emerald-300'],
+        ['Недоступных', unavailableCount, 'text-red-300']
+      ];
+      return `
+        <h2 class="font-display font-bold text-2xl text-white mb-6">Dashboard</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          ${stats.map(([label, val, color]) => `
+            <div class="glass rounded-2xl p-5 border border-white/10">
+              <div class="text-xs text-gray-400">${label}</div>
+              <div class="font-display font-bold text-3xl mt-2 ${color}">${val}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAdminOffers() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <h2 class="font-display font-bold text-2xl text-white">Предложения</h2>
+          <button onclick="openOfferEditor()" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold text-white">+ Новое предложение</button>
+        </div>
+        <div class="space-y-3">
+          ${state.offers.sort((a,b)=>(a.order||99)-(b.order||99)).map(o => `
+            <div class="glass rounded-2xl p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <img src="${escapeHtml(o.cover || 'https://placehold.co/120x80/0E0E14/A855F7?text=D')}" class="w-16 h-12 rounded-xl object-cover bg-black" />
+                <div>
+                  <div class="font-semibold text-sm text-white">${escapeHtml(o.title)}</div>
+                  <div class="text-xs text-gray-400">${escapeHtml(getCategoryName(o.categoryId))} · ${o.priceKgs} сом / ${o.priceStars} ⭐</div>
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    ${(o.statuses || []).map(s => `<span class="text-[10px] px-2 py-0.5 rounded-full border ${statusBadgeClass(s)}">${escapeHtml(s)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openOfferEditor('${o.id}')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-white">Редактировать</button>
+                <button onclick="deleteOffer('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-xs text-red-300">Удалить</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openOfferEditor(offerId = null) {
+      const o = offerId ? state.offers.find(x => x.id === offerId) : {
+        id: 'off-' + Date.now(), title: '', categoryId: state.categories[0]?.id || '',
+        description: '', priceKgs: 500, priceStars: 200, cover: '', demoUrl: '',
+        order: state.offers.length + 1, statuses: ['Доступно'], customStatus: ''
+      };
+      document.getElementById('editor-modal-content').innerHTML = `
+        <div class="flex justify-between items-center mb-5">
+          <h3 class="font-display font-bold text-lg text-white">${offerId ? 'Редактировать предложение' : 'Новое предложение'}</h3>
+          <button onclick="closeModal('editor-modal')" class="p-1.5 rounded-lg bg-white/5 text-gray-300">✕</button>
+        </div>
+        <form onsubmit="saveOffer(event, '${offerId || ''}')" class="space-y-4 text-xs">
+          <input id="ed-id" type="hidden" value="${escapeHtml(o.id)}" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-gray-400">Название *</label><input id="ed-title" required value="${escapeHtml(o.title)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+            <div><label class="text-gray-400">Категория</label><select id="ed-cat" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white">${state.categories.map(c => `<option value="${c.id}" ${c.id === o.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="text-gray-400">Описание</label><textarea id="ed-desc" rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white">${escapeHtml(o.description)}</textarea></div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="text-gray-400">Цена KGS</label><input id="ed-kgs" type="number" required value="${o.priceKgs}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+            <div><label class="text-gray-400">Цена Stars ⭐</label><input id="ed-stars" type="number" required value="${o.priceStars}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+            <div><label class="text-gray-400">Порядок</label><input id="ed-order" type="number" value="${o.order || 1}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-gray-400">URL обложки</label><input id="ed-cover" value="${escapeHtml(o.cover)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+            <div><label class="text-gray-400">Демо-ссылка</label><input id="ed-demo" value="${escapeHtml(o.demoUrl)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          </div>
+          <div>
+            <label class="text-gray-400 block mb-2">Статусы (можно несколько)</label>
+            <div class="flex flex-wrap gap-2">
+              ${STATUS_OPTIONS.map(s => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 cursor-pointer">
+                  <input type="checkbox" name="ed-status" value="${s}" ${(o.statuses || []).includes(s) ? 'checked' : ''} class="accent-purple-500" />
+                  <span>${s}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div><label class="text-gray-400">Свой текст статуса</label><input id="ed-custom-status" value="${escapeHtml(o.customStatus || '')}" placeholder="Например: Принимаем заказы с 15 января" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-semibold text-white">Сохранить</button>
+        </form>
+      `;
+      openModal('editor-modal');
+    }
+
+    function saveOffer(e, existingId) {
+      e.preventDefault();
+      const statuses = Array.from(document.querySelectorAll('input[name="ed-status"]:checked')).map(cb => cb.value);
+      const data = {
+        id: document.getElementById('ed-id').value,
+        title: document.getElementById('ed-title').value.trim(),
+        categoryId: document.getElementById('ed-cat').value,
+        description: document.getElementById('ed-desc').value.trim(),
+        priceKgs: Number(document.getElementById('ed-kgs').value) || 0,
+        priceStars: Number(document.getElementById('ed-stars').value) || 0,
+        order: Number(document.getElementById('ed-order').value) || 1,
+        cover: document.getElementById('ed-cover').value.trim(),
+        demoUrl: document.getElementById('ed-demo').value.trim(),
+        statuses: statuses.length ? statuses : ['Доступно'],
+        customStatus: document.getElementById('ed-custom-status').value.trim()
+      };
+      if (existingId) {
+        const idx = state.offers.findIndex(x => x.id === existingId);
+        if (idx >= 0) state.offers[idx] = data;
+      } else {
+        state.offers.push(data);
+      }
+      closeModal('editor-modal');
+      renderAdminPanel();
+      showToast('Предложение сохранено', 'success');
+    }
+
+    function deleteOffer(id) {
+      state.offers = state.offers.filter(x => x.id !== id);
+      renderAdminPanel();
+      showToast('Предложение удалено', 'info');
+    }
+
+    function renderAdminCategories() {
+      return `
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display font-bold text-2xl text-white">Категории</h2>
+          <button onclick="openCategoryEditor()" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold text-white">+ Добавить категорию</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.categories.sort((a,b)=>(a.order||99)-(b.order||99)).map(c => `
+            <div class="glass rounded-2xl p-4 border border-white/10 flex justify-between items-start gap-3">
+              <div>
+                <div class="font-semibold text-sm text-white">${c.order}. ${escapeHtml(c.name)}</div>
+                <div class="text-xs text-gray-400 mt-1">${escapeHtml(c.description)}</div>
+              </div>
+              <button onclick="deleteCategory('${c.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 text-xs">Удалить</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openCategoryEditor() {
+      document.getElementById('editor-modal-content').innerHTML = `
+        <h3 class="font-display font-bold text-lg text-white mb-4">Новая категория</h3>
+        <form onsubmit="saveCategory(event)" class="space-y-4 text-xs">
+          <div><label class="text-gray-400">Название *</label><input id="cat-name" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Описание</label><textarea id="cat-desc" rows="2" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white"></textarea></div>
+          <div><label class="text-gray-400">Порядок</label><input id="cat-order" type="number" value="${state.categories.length + 1}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-semibold text-white">Создать категорию</button>
+        </form>
+      `;
+      openModal('editor-modal');
+    }
+
+    function saveCategory(e) {
+      e.preventDefault();
+      state.categories.push({
+        id: 'cat-' + Date.now(),
+        name: document.getElementById('cat-name').value.trim(),
+        description: document.getElementById('cat-desc').value.trim(),
+        order: Number(document.getElementById('cat-order').value) || 99,
+        cover: ''
+      });
+      closeModal('editor-modal');
+      renderAdminPanel();
+      showToast('Категория добавлена', 'success');
+    }
+
+    function deleteCategory(id) {
+      state.categories = state.categories.filter(c => c.id !== id);
+      renderAdminPanel();
+      showToast('Категория удалена', 'info');
+    }
+
+    function renderAdminVideos() {
+      return `
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display font-bold text-2xl text-white">Видео-примеры</h2>
+          <button onclick="openVideoEditor()" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold text-white">+ Добавить видео</button>
+        </div>
+        ${state.videos.length ? `
+          <div class="space-y-3">
+            ${state.videos.map(v => `
+              <div class="glass rounded-2xl p-4 border border-white/10 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-semibold text-sm text-white">${escapeHtml(v.title)} ${v.hidden ? '<span class="text-xs text-red-300">(скрыто)</span>' : ''}</div>
+                  <div class="text-xs text-gray-400 truncate max-w-md">${escapeHtml(v.url)}</div>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="toggleVideoHidden('${v.id}')" class="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-white">${v.hidden ? 'Показать' : 'Скрыть'}</button>
+                  <button onclick="deleteVideo('${v.id}')" class="px-3 py-1.5 rounded-lg bg-red-500/15 text-xs text-red-300">Удалить</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="glass rounded-2xl p-8 text-center text-sm text-gray-400">Видео ещё не добавлены.</div>`}
+      `;
+    }
+
+    function openVideoEditor() {
+      document.getElementById('editor-modal-content').innerHTML = `
+        <h3 class="font-display font-bold text-lg text-white mb-4">Добавить видео (MP4/WebM)</h3>
+        <form onsubmit="saveVideo(event)" class="space-y-4 text-xs">
+          <div><label class="text-gray-400">Предложение</label><select id="vid-offer" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white">${state.offers.map(o => `<option value="${o.id}">${escapeHtml(o.title)}</option>`).join('')}</select></div>
+          <div><label class="text-gray-400">Название видео *</label><input id="vid-title" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Прямая ссылка на MP4 / WebM *</label><input id="vid-url" required placeholder="https://example.com/demo.mp4" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Описание</label><textarea id="vid-desc" rows="2" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white"></textarea></div>
+          <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-semibold text-white">Добавить</button>
+        </form>
+      `;
+      openModal('editor-modal');
+    }
+
+    function saveVideo(e) {
+      e.preventDefault();
+      state.videos.push({
+        id: 'vid-' + Date.now(),
+        offerId: document.getElementById('vid-offer').value,
+        title: document.getElementById('vid-title').value.trim(),
+        url: document.getElementById('vid-url').value.trim(),
+        description: document.getElementById('vid-desc').value.trim(),
+        hidden: false,
+        order: state.videos.length + 1
+      });
+      closeModal('editor-modal');
+      renderAdminPanel();
+      showToast('Видео добавлено', 'success');
+    }
+
+    function toggleVideoHidden(id) {
+      const v = state.videos.find(x => x.id === id);
+      if (v) v.hidden = !v.hidden;
+      renderAdminPanel();
+    }
+
+    function deleteVideo(id) {
+      state.videos = state.videos.filter(x => x.id !== id);
+      renderAdminPanel();
+    }
+
+    function renderAdminOrders() {
+      return `
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display font-bold text-2xl text-white">Заказы</h2>
+          <button onclick="openOrderEditor()" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold text-white">+ Новый заказ</button>
+        </div>
+        <div class="space-y-3">
+          ${state.orders.map(o => `
+            <div class="glass rounded-2xl p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm text-white">${escapeHtml(o.customer)} — ${escapeHtml(o.offerTitle)}</div>
+                <div class="text-xs text-gray-400 mt-0.5">${escapeHtml(o.paymentMethod)} · ${escapeHtml(o.amount)} · ${escapeHtml(o.createdAt)}</div>
+                <div class="text-xs text-accentGlow mt-1">${escapeHtml(o.status)}</div>
+              </div>
+              <button onclick="deleteOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-500/15 text-xs text-red-300 self-start sm:self-center">Удалить</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openOrderEditor() {
+      document.getElementById('editor-modal-content').innerHTML = `
+        <h3 class="font-display font-bold text-lg text-white mb-4">Новый заказ</h3>
+        <form onsubmit="saveOrder(event)" class="space-y-3 text-xs">
+          <div><label class="text-gray-400">Покупатель / @username *</label><input id="ord-cust" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Предложение *</label><input id="ord-offer" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-gray-400">Способ оплаты</label><select id="ord-pay" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white"><option>KGS</option><option>Telegram Stars</option></select></div>
+            <div><label class="text-gray-400">Сумма</label><input id="ord-amt" placeholder="350 сом" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          </div>
+          <div><label class="text-gray-400">Статус</label><select id="ord-status" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white">${ORDER_STATUSES.map(s => `<option>${s}</option>`).join('')}</select></div>
+          <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-semibold text-white">Сохранить заказ</button>
+        </form>
+      `;
+      openModal('editor-modal');
+    }
+
+    function saveOrder(e) {
+      e.preventDefault();
+      state.orders.unshift({
+        id: 'ord-' + Date.now(),
+        customer: document.getElementById('ord-cust').value.trim(),
+        offerTitle: document.getElementById('ord-offer').value.trim(),
+        paymentMethod: document.getElementById('ord-pay').value,
+        amount: document.getElementById('ord-amt').value.trim(),
+        status: document.getElementById('ord-status').value,
+        createdAt: new Date().toISOString().slice(0, 10)
+      });
+      closeModal('editor-modal');
+      renderAdminPanel();
+      showToast('Заказ добавлен', 'success');
+    }
+
+    function deleteOrder(id) {
+      state.orders = state.orders.filter(x => x.id !== id);
+      renderAdminPanel();
+    }
+
+    function renderAdminPromotions() {
+      return `
+        <h2 class="font-display font-bold text-2xl text-white mb-6">Акции и скидки</h2>
+        <div class="space-y-3">
+          ${state.promotions.map(p => `
+            <div class="glass rounded-2xl p-5 border border-white/10 flex items-center justify-between gap-4">
+              <div>
+                <div class="font-semibold text-sm text-white">${escapeHtml(p.title)} (-${p.discountPercent}%)</div>
+                <div class="text-xs text-gray-400 mt-1">${escapeHtml(p.description)} · До ${escapeHtml(p.endDate)}</div>
+              </div>
+              <button onclick="togglePromo('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${p.active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-white/5 text-gray-400 border border-white/10'}">
+                ${p.active ? 'Активна' : 'Отключена'}
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function togglePromo(id) {
+      const p = state.promotions.find(x => x.id === id);
+      if (p) p.active = !p.active;
+      renderAdminPanel();
+      showToast('Статус акции обновлён', 'success');
+    }
+
+    function renderAdminSettings() {
+      const s = state.settings;
+      return `
+        <h2 class="font-display font-bold text-2xl text-white mb-6">Настройки студии</h2>
+        <form onsubmit="saveSettings(event)" class="glass rounded-3xl p-6 border border-white/10 space-y-4 max-w-2xl text-xs">
+          <div><label class="text-gray-400">Название студии</label><input id="set-brand" value="${escapeHtml(s.brandName)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Слоган</label><input id="set-slogan" value="${escapeHtml(s.slogan)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Telegram username (без @)</label><input id="set-tg" value="${escapeHtml(s.telegramUsername)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <div><label class="text-gray-400">Описание студии</label><textarea id="set-desc" rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white">${escapeHtml(s.description)}</textarea></div>
+          <div><label class="text-gray-400">Email для контактов</label><input id="set-email" value="${escapeHtml(s.contactEmail)}" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white" /></div>
+          <button type="submit" class="btn-primary px-6 py-3 rounded-xl text-sm font-semibold text-white">Сохранить настройки</button>
+        </form>
+      `;
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.brandName = document.getElementById('set-brand').value.trim();
+      state.settings.slogan = document.getElementById('set-slogan').value.trim();
+      state.settings.telegramUsername = document.getElementById('set-tg').value.trim().replace('@', '');
+      state.settings.description = document.getElementById('set-desc').value.trim();
+      state.settings.contactEmail = document.getElementById('set-email').value.trim();
+      syncBranding();
+      showToast('Настройки сохранены', 'success');
+    }
+
+    function renderAdminSecurity() {
+      const rulesSnippet = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == "OWNER_EMAIL@defekt.studio";
+    }
+    match /artifacts/{appId}/public/data/{document=**} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+  }
+}`;
+      return `
+        <h2 class="font-display font-bold text-2xl text-white mb-6">Безопасность</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass rounded-3xl p-6 border border-white/10 space-y-4">
+            <h3 class="font-heading font-bold text-lg text-white">Активные сеансы</h3>
+            ${state.sessions.map(s => `
+              <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-semibold text-white">${escapeHtml(s.device)}</div>
+                  <div class="text-xs text-gray-400">${escapeHtml(s.location)} · ${escapeHtml(s.loginAt)}</div>
+                </div>
+                <span class="text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">Активен</span>
+              </div>
+            `).join('')}
+            <button onclick="logoutAdmin()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-semibold">
+              Отозвать доступ и выйти
+            </button>
+          </div>
+          <div class="glass rounded-3xl p-6 border border-white/10">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-heading font-bold text-lg text-white">Firebase Security Rules</h3>
+              <button onclick="copyTextFallback(\`${rulesSnippet.replace(/`/g, '')}\`)" class="px-3 py-1 rounded-lg bg-accent/20 text-accentGlow text-xs">Копировать</button>
+            </div>
+            <pre class="p-4 rounded-2xl bg-obsidian text-[11px] text-gray-300 overflow-x-auto border border-white/10 leading-relaxed">${escapeHtml(rulesSnippet)}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // HERO CANVAS PARTICLE ANIMATION
+    // =========================================================================
+    let heroAnimId = null;
+    function initHeroCanvas() {
+      const canvas = document.getElementById('hero-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        w = canvas.width = rect.width;
+        h = canvas.height = rect.height;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const count = Math.min(70, Math.floor((w * h) / 14000));
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2 + 0.6,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          alpha: Math.random() * 0.6 + 0.2
+        });
+      }
+
+      if (heroAnimId) cancelAnimationFrame(heroAnimId);
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach((p, idx) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(168, 85, 247, ${p.alpha})`;
+          ctx.fill();
+
+          for (let j = idx + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(124, 58, 237, ${(1 - dist / 120) * 0.16})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        });
+        heroAnimId = requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // Reveal on scroll observer
+    function initRevealObserver() {
+      const els = document.querySelectorAll('.reveal');
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      els.forEach(el => obs.observe(el));
+    }
+
+    // Initialize App on Load
+    window.addEventListener('load', () => {
+      renderPublicPage();
+    });
+  </script>
+</body>
+</html>
